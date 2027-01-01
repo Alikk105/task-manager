@@ -8,6 +8,9 @@ const Dashboard = () => {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
   const [loading, setLoading] = useState(true);
+  const [editingTask, setEditingTask] = useState(null);
+  const [editTitle, setEditTitle] = useState("");
+  const [editDescription, setEditDescription] = useState("");
 
   const userInfo = JSON.parse(localStorage.getItem("userInfo") || "null");
 
@@ -64,6 +67,38 @@ const Dashboard = () => {
     } catch (error) {
       console.error(error);
       alert("Task yenilənə bilmədi.");
+    }
+  };
+
+  const startEditing = (task) => {
+    setEditingTask(task._id);
+    setEditTitle(task.title);
+    setEditDescription(task.description || "");
+  };
+
+  const saveEdit = async (id) => {
+    if (!editTitle.trim()) {
+      alert("Task title boş ola bilməz!");
+      return;
+    }
+
+    try {
+      await api.put(
+        `/tasks/${id}`,
+        {
+          title: editTitle.trim(),
+          description: editDescription.trim(),
+        },
+        config,
+      );
+
+      setEditingTask(null);
+      setEditTitle("");
+      setEditDescription("");
+      fetchTasks();
+    } catch (error) {
+      console.error(error);
+      alert("Task redaktə edilə bilmədi.");
     }
   };
 
@@ -251,34 +286,76 @@ const Dashboard = () => {
                   }`}
                 >
                   <div className="min-w-0 flex-1">
-                    <h4
-                      className={`break-words text-lg font-bold ${
-                        task.completed
-                          ? "text-gray-400 line-through"
-                          : "text-white"
-                      }`}
-                    >
-                      {task.title}
-                    </h4>
+                    {editingTask === task._id ? (
+                      <div className="space-y-3">
+                        <input
+                          value={editTitle}
+                          onChange={(e) => setEditTitle(e.target.value)}
+                          className="w-full rounded-lg border border-violet-400 bg-[#222a4b] p-3 text-white outline-none"
+                          placeholder="Task title"
+                        />
 
-                    {task.description && (
-                      <p className="mt-1 break-words text-sm text-gray-400">
-                        {task.description}
-                      </p>
+                        <textarea
+                          value={editDescription}
+                          onChange={(e) => setEditDescription(e.target.value)}
+                          className="w-full rounded-lg border border-violet-400 bg-[#222a4b] p-3 text-white outline-none"
+                          placeholder="Task description"
+                        />
+
+                        <div className="flex gap-2">
+                          <button
+                            onClick={() => saveEdit(task._id)}
+                            className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold"
+                          >
+                            Save
+                          </button>
+
+                          <button
+                            onClick={() => setEditingTask(null)}
+                            className="rounded-lg bg-gray-600 px-4 py-2 text-sm font-semibold"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        <h4
+                          className={`break-words text-lg font-bold ${
+                            task.completed
+                              ? "text-gray-400 line-through"
+                              : "text-white"
+                          }`}
+                        >
+                          {task.title}
+                        </h4>
+
+                        {task.description && (
+                          <p className="mt-1 break-words text-sm text-gray-400">
+                            {task.description}
+                          </p>
+                        )}
+
+                        <span
+                          className={`mt-3 inline-block rounded-full px-3 py-1 text-xs font-semibold ${
+                            task.completed
+                              ? "bg-emerald-500/15 text-emerald-300"
+                              : "bg-amber-500/15 text-amber-300"
+                          }`}
+                        >
+                          {task.completed ? "Completed" : "Pending"}
+                        </span>
+                      </>
                     )}
-
-                    <span
-                      className={`mt-3 inline-block rounded-full px-3 py-1 text-xs font-semibold ${
-                        task.completed
-                          ? "bg-emerald-500/15 text-emerald-300"
-                          : "bg-amber-500/15 text-amber-300"
-                      }`}
-                    >
-                      {task.completed ? "Completed" : "Pending"}
-                    </span>
                   </div>
 
                   <div className="flex flex-wrap gap-2">
+                    <button
+                      onClick={() => startEditing(task)}
+                      className="rounded-lg border border-blue-400/40 px-4 py-2 text-sm font-semibold text-blue-300 transition hover:bg-blue-500/20"
+                    >
+                      ✎ Edit
+                    </button>
                     <button
                       onClick={() => toggleTask(task)}
                       className="rounded-lg border border-violet-400/40 px-4 py-2 text-sm font-semibold text-violet-300 transition hover:bg-violet-500/20"
