@@ -9,7 +9,7 @@ export const getTasks = async (req, res) => {
 };
 export const createTask = async (req, res) => {
   try {
-    const { title, description, priority } = req.body;
+    const { title, description } = req.body;
 
     if (!title) {
       return res.status(400).json({
@@ -20,7 +20,6 @@ export const createTask = async (req, res) => {
     const task = await Task.create({
       title,
       description,
-      priority: priority || "Medium",
       user: req.user._id,
     });
 
@@ -45,7 +44,6 @@ export const updateTask = async (req, res) => {
     task.title = req.body.title ?? task.title;
     task.description = req.body.description ?? task.description;
     task.completed = req.body.completed ?? task.completed;
-    task.priority = req.body.priority ?? task.priority;
 
     const updatedTask = await task.save();
 

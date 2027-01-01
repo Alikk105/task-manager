@@ -5,14 +5,12 @@ const Dashboard = () => {
   const [tasks, setTasks] = useState([]);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [priority, setPriority] = useState("Medium");
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
   const [loading, setLoading] = useState(true);
   const [editingTask, setEditingTask] = useState(null);
   const [editTitle, setEditTitle] = useState("");
   const [editDescription, setEditDescription] = useState("");
-  const [editPriority, setEditPriority] = useState("Medium");
 
   const userInfo = JSON.parse(localStorage.getItem("userInfo") || "null");
 
@@ -43,15 +41,14 @@ const Dashboard = () => {
     if (!title.trim()) return;
 
     try {
-      await api.post("/tasks", {
-        title: title.trim(),
-        description: description.trim(),
-        priority,
-      });
+      await api.post(
+        "/tasks",
+        { title: title.trim(), description: description.trim() },
+        config,
+      );
 
       setTitle("");
       setDescription("");
-      setPriority("Medium");
       fetchTasks();
     } catch (error) {
       console.error(error);
@@ -77,7 +74,6 @@ const Dashboard = () => {
     setEditingTask(task._id);
     setEditTitle(task.title);
     setEditDescription(task.description || "");
-    setEditPriority(task.priority || "Medium");
   };
 
   const saveEdit = async (id) => {
@@ -90,9 +86,8 @@ const Dashboard = () => {
       await api.put(
         `/tasks/${id}`,
         {
-          title: title.trim(),
-          description: description.trim(),
-          priority,
+          title: editTitle.trim(),
+          description: editDescription.trim(),
         },
         config,
       );
@@ -100,7 +95,6 @@ const Dashboard = () => {
       setEditingTask(null);
       setEditTitle("");
       setEditDescription("");
-      setPriority("Medium");
       fetchTasks();
     } catch (error) {
       console.error(error);
@@ -230,15 +224,6 @@ const Dashboard = () => {
               onChange={(e) => setDescription(e.target.value)}
               className="min-w-0 rounded-xl border border-white/10 bg-[#222a4b] px-4 py-4 text-white outline-none placeholder:text-gray-400 focus:border-violet-400"
             />
-            <select
-              value={priority}
-              onChange={(e) => setPriority(e.target.value)}
-              className="min-w-0 rounded-xl border border-white/10 bg-[#222a4b] px-4 py-4 text-white outline-none focus:border-violet-400"
-            >
-              <option value="High">High Priority</option>
-              <option value="Medium">Medium Priority</option>
-              <option value="Low">Low Priority</option>
-            </select>
 
             <button
               type="submit"
@@ -316,15 +301,7 @@ const Dashboard = () => {
                           className="w-full rounded-lg border border-violet-400 bg-[#222a4b] p-3 text-white outline-none"
                           placeholder="Task description"
                         />
-                        <select
-                          value={editPriority}
-                          onChange={(e) => setEditPriority(e.target.value)}
-                          className="w-full rounded-lg border border-violet-400 bg-[#222a4b] p-3 text-white outline-none"
-                        >
-                          <option value="High">High Priority</option>
-                          <option value="Medium">Medium Priority</option>
-                          <option value="Low">Low Priority</option>
-                        </select>
+
                         <div className="flex gap-2">
                           <button
                             onClick={() => saveEdit(task._id)}
@@ -367,17 +344,6 @@ const Dashboard = () => {
                           }`}
                         >
                           {task.completed ? "Completed" : "Pending"}
-                          <span
-                            className={`mt-2 ml-2 inline-block rounded-full px-3 py-1 text-xs font-semibold ${
-                              task.priority === "High"
-                                ? "bg-red-500/15 text-red-300"
-                                : task.priority === "Low"
-                                  ? "bg-blue-500/15 text-blue-300"
-                                  : "bg-amber-500/15 text-amber-300"
-                            }`}
-                          >
-                            {task.priority || "Medium"} Priority
-                          </span>
                         </span>
                       </>
                     )}
