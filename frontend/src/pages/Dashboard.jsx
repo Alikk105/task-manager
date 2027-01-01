@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import api from "../api";
 import Calendar from "../components/Calendar";
 import FocusTimer from "../components/FocusTimer";
+import Notifications from "../components/Notifications";
 
 const Dashboard = () => {
   const [tasks, setTasks] = useState([]);
@@ -201,7 +202,7 @@ const Dashboard = () => {
     "inline-flex items-center justify-center rounded-xl px-4 py-2.5 text-sm font-semibold transition duration-200 hover:-translate-y-0.5 active:translate-y-0";
 
   return (
-    
+
     <div
       className={`min-h-screen md:flex ${
         darkMode
@@ -404,6 +405,9 @@ const Dashboard = () => {
           >
             ↪ Logout
           </button>
+
+          <Notifications tasks={tasks} />
+          
         </header>
 
         {/* Hero */}
