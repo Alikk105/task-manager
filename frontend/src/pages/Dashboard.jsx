@@ -1,5 +1,7 @@
 import { useState, useEffect } from "react";
 import api from "../api";
+import Calendar from "../components/Calendar";
+import FocusTimer from "../components/FocusTimer";
 
 const Dashboard = () => {
   const [tasks, setTasks] = useState([]);
@@ -10,6 +12,9 @@ const Dashboard = () => {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
   const [loading, setLoading] = useState(true);
+  const [darkMode, setDarkMode] = useState(
+    localStorage.getItem("darkMode") === "true",
+  );
   const [editingTask, setEditingTask] = useState(null);
   const [editTitle, setEditTitle] = useState("");
   const [editDescription, setEditDescription] = useState("");
@@ -37,6 +42,10 @@ const Dashboard = () => {
     fetchTasks();
   }, []);
 
+  useEffect(() => {
+    localStorage.setItem("darkMode", darkMode);
+  }, [darkMode]);
+
   // Tarixi input üçün YYYY-MM-DD formatına çevirir
   const formatDateForInput = (date) => {
     if (!date) return "";
@@ -46,8 +55,7 @@ const Dashboard = () => {
     if (Number.isNaN(dateObject.getTime())) return "";
 
     const localDate = new Date(
-      dateObject.getTime() -
-        dateObject.getTimezoneOffset() * 60000
+      dateObject.getTime() - dateObject.getTimezoneOffset() * 60000,
     );
 
     return localDate.toISOString().slice(0, 10);
@@ -77,7 +85,7 @@ const Dashboard = () => {
           description: description.trim(),
           dueDate: dueDate || null,
         },
-        config
+        config,
       );
 
       setTitle("");
@@ -96,7 +104,7 @@ const Dashboard = () => {
       await api.put(
         `/tasks/${task._id}`,
         { completed: !task.completed },
-        config
+        config,
       );
 
       await fetchTasks();
@@ -127,7 +135,7 @@ const Dashboard = () => {
           description: editDescription.trim(),
           dueDate: editDueDate || null,
         },
-        config
+        config,
       );
 
       setEditingTask(null);
@@ -176,9 +184,7 @@ const Dashboard = () => {
   const filteredTasks = tasks.filter((task) => {
     const matchesSearch =
       task.title.toLowerCase().includes(search.toLowerCase()) ||
-      (task.description || "")
-        .toLowerCase()
-        .includes(search.toLowerCase());
+      (task.description || "").toLowerCase().includes(search.toLowerCase());
 
     const matchesFilter =
       filter === "all" ||
@@ -195,11 +201,23 @@ const Dashboard = () => {
     "inline-flex items-center justify-center rounded-xl px-4 py-2.5 text-sm font-semibold transition duration-200 hover:-translate-y-0.5 active:translate-y-0";
 
   return (
-    <div className="min-h-screen bg-[#f5f6fb] text-slate-800 md:flex">
+    
+    <div
+      className={`min-h-screen md:flex ${
+        darkMode
+          ? "app-dark bg-slate-950 text-white"
+          : "bg-[#f5f6fb] text-slate-800"
+      }`}
+    >
 
       {/* SIDEBAR */}
-      <aside className="relative z-20 flex w-full shrink-0 flex-col border-b border-slate-200 bg-white px-5 py-6 md:min-h-screen md:w-[300px] md:border-b-0 md:border-r md:px-7 md:py-8">
-
+      <aside
+        className={`relative z-20 flex w-full shrink-0 flex-col border-b px-5 py-6 md:min-h-screen md:w-[300px] md:border-b-0 md:border-r md:px-7 md:py-8 ${
+          darkMode
+            ? "border-slate-800 bg-slate-900"
+            : "border-slate-200 bg-white"
+        }`}
+      >
         {/* Logo */}
         <div className="mb-10 flex items-center gap-3">
           <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-600 to-indigo-600 text-2xl font-black text-white shadow-lg shadow-violet-200">
@@ -227,6 +245,38 @@ const Dashboard = () => {
           </span>
           Dashboard
         </div>
+
+        {/* Focus Timer Navigation */}
+        <button
+          type="button"
+          onClick={() =>
+            document.getElementById("focus-timer")?.scrollIntoView({
+              behavior: "smooth",
+            })
+          }
+          className="mt-3 flex w-full items-center gap-3 rounded-2xl px-4 py-4 font-bold text-slate-600 transition hover:bg-violet-50 hover:text-violet-700"
+        >
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-100 text-lg">
+            ⏱️
+          </span>
+          Focus Timer
+        </button>
+
+        {/* Dark Mode Toggle */}
+        <button
+          type="button"
+          onClick={() => setDarkMode((prev) => !prev)}
+          className={`mt-2 flex w-full items-center gap-3 rounded-2xl px-4 py-4 font-bold transition ${
+            darkMode
+              ? "bg-slate-800 text-yellow-300 hover:bg-slate-700"
+              : "text-slate-600 hover:bg-violet-50 hover:text-violet-700"
+          }`}
+        >
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-100 text-lg">
+            {darkMode ? "☀️" : "🌙"}
+          </span>
+          {darkMode ? "Light Mode" : "Dark Mode"}
+        </button>
 
         {/* Activity */}
         <div className="mt-9">
@@ -285,9 +335,7 @@ const Dashboard = () => {
         {/* Progress */}
         <div className="mt-8 rounded-2xl border border-violet-100 bg-violet-50 p-5">
           <div className="mb-3 flex items-center justify-between">
-            <p className="text-sm font-bold text-violet-900">
-              Your progress
-            </p>
+            <p className="text-sm font-bold text-violet-900">Your progress</p>
 
             <span className="text-sm font-extrabold text-violet-700">
               {progress}%
@@ -315,6 +363,11 @@ const Dashboard = () => {
           </p>
         </div>
 
+        {/* Focus Timer */}
+        <div id="focus-timer" className="mt-6">
+          <FocusTimer />
+        </div>
+
         {/* Logout */}
         <div className="mt-8 hidden border-t border-slate-100 pt-6 md:mt-auto md:block">
           <button
@@ -329,7 +382,6 @@ const Dashboard = () => {
 
       {/* MAIN CONTENT */}
       <main className="mx-auto w-full max-w-[1500px] p-5 sm:p-8 lg:p-10">
-
         {/* Header */}
         <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
           <div>
@@ -383,7 +435,6 @@ const Dashboard = () => {
 
         {/* Statistics */}
         <section className="mb-9 grid gap-5 sm:grid-cols-3">
-
           <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg">
             <div className="flex items-center justify-between">
               <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-violet-100 text-2xl text-violet-600">
@@ -417,9 +468,7 @@ const Dashboard = () => {
               </span>
             </div>
 
-            <p className="mt-5 text-4xl font-black text-slate-900">
-              {pending}
-            </p>
+            <p className="mt-5 text-4xl font-black text-slate-900">{pending}</p>
 
             <p className="mt-1 text-sm font-medium text-slate-500">
               Pending tasks
@@ -442,9 +491,7 @@ const Dashboard = () => {
               <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-100 text-2xl text-emerald-600">
                 ✓
               </div>
-              <span className="text-xs font-bold text-slate-400">
-                FINISHED
-              </span>
+              <span className="text-xs font-bold text-slate-400">FINISHED</span>
             </div>
 
             <p className="mt-5 text-4xl font-black text-slate-900">
@@ -532,6 +579,9 @@ const Dashboard = () => {
           </form>
         </section>
 
+        {/* Calendar */}
+        <Calendar tasks={tasks} />
+
         {/* Task List */}
         <section>
           <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
@@ -585,9 +635,7 @@ const Dashboard = () => {
           {loading ? (
             <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center">
               <div className="mx-auto mb-3 h-8 w-8 animate-spin rounded-full border-2 border-violet-100 border-t-violet-600" />
-              <p className="text-sm text-slate-500">
-                Loading tasks...
-              </p>
+              <p className="text-sm text-slate-500">Loading tasks...</p>
             </div>
           ) : filteredTasks.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center shadow-sm">
@@ -625,9 +673,7 @@ const Dashboard = () => {
 
                       <textarea
                         value={editDescription}
-                        onChange={(e) =>
-                          setEditDescription(e.target.value)
-                        }
+                        onChange={(e) => setEditDescription(e.target.value)}
                         className={`${inputClass} min-h-24 resize-y`}
                         placeholder="Task description"
                       />
@@ -636,9 +682,7 @@ const Dashboard = () => {
                       <input
                         type="date"
                         value={editDueDate}
-                        onChange={(e) =>
-                          setEditDueDate(e.target.value)
-                        }
+                        onChange={(e) => setEditDueDate(e.target.value)}
                         className={inputClass}
                         aria-label="Edit task due date"
                       />
@@ -708,9 +752,7 @@ const Dashboard = () => {
                                 : "bg-amber-100 text-amber-700"
                             }`}
                           >
-                            {task.completed
-                              ? "✓ Completed"
-                              : "• Pending"}
+                            {task.completed ? "✓ Completed" : "• Pending"}
                           </span>
                         </div>
                       </div>

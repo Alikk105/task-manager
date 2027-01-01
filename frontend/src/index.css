@@ -8,3 +8,51 @@ body {
   margin: 0;
   font-family: Arial, sans-serif;
 }
+
+/* DARK MODE */
+.app-dark {
+  color-scheme: dark;
+}
+
+.app-dark .bg-white {
+  background-color: #1e293b;
+}
+
+.app-dark .bg-slate-50 {
+  background-color: #0f172a;
+}
+
+.app-dark .bg-\[\#f5f6fb\] {
+  background-color: #020617;
+}
+
+.app-dark .text-slate-900 {
+  color: #f8fafc;
+}
+
+.app-dark .text-slate-800 {
+  color: #e2e8f0;
+}
+
+.app-dark .text-slate-700,
+.app-dark .text-slate-600 {
+  color: #cbd5e1;
+}
+
+.app-dark .border-slate-100,
+.app-dark .border-slate-200 {
+  border-color: #334155;
+}
+
+.app-dark input,
+.app-dark textarea,
+.app-dark select {
+  background-color: #0f172a;
+  color: #f8fafc;
+  border-color: #475569;
+}
+
+.app-dark input::placeholder,
+.app-dark textarea::placeholder {
+  color: #94a3b8;
+}
