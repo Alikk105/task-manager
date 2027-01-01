@@ -5,8 +5,11 @@ const Dashboard = () => {
   const [tasks, setTasks] = useState([]);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState("all");
+  const [loading, setLoading] = useState(true);
 
-  const userInfo = JSON.parse(localStorage.getItem("userInfo"));
+  const userInfo = JSON.parse(localStorage.getItem("userInfo") || "null");
 
   const config = {
     headers: {
@@ -14,30 +17,31 @@ const Dashboard = () => {
     },
   };
 
+  const fetchTasks = async () => {
+    try {
+      const { data } = await api.get("/tasks", config);
+      setTasks(data);
+    } catch (error) {
+      console.error("Tasks could not be loaded:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
     fetchTasks();
   }, []);
 
-  const fetchTasks = async () => {
-    try {
-      const { data } = await api.get(
-        "/tasks",
-        config
-      );
-      setTasks(data);
-    } catch (error) {
-      console.error(error);
-    }
-  };
-
   const addTask = async (e) => {
     e.preventDefault();
+
+    if (!title.trim()) return;
 
     try {
       await api.post(
         "/tasks",
-        { title, description },
-        config
+        { title: title.trim(), description: description.trim() },
+        config,
       );
 
       setTitle("");
@@ -45,6 +49,7 @@ const Dashboard = () => {
       fetchTasks();
     } catch (error) {
       console.error(error);
+      alert("Task əlavə edilə bilmədi.");
     }
   };
 
@@ -53,25 +58,24 @@ const Dashboard = () => {
       await api.put(
         `/tasks/${task._id}`,
         { completed: !task.completed },
-        config
+        config,
       );
-
       fetchTasks();
     } catch (error) {
       console.error(error);
+      alert("Task yenilənə bilmədi.");
     }
   };
 
   const deleteTask = async (id) => {
-    try {
-      await api.delete(
-        `/tasks/${id}`,
-        config
-      );
+    if (!window.confirm("Bu tapşırığı silmək istəyirsən?")) return;
 
+    try {
+      await api.delete(`/tasks/${id}`, config);
       fetchTasks();
     } catch (error) {
       console.error(error);
+      alert("Task silinə bilmədi.");
     }
   };
 
@@ -80,101 +84,221 @@ const Dashboard = () => {
     window.location.href = "/login";
   };
 
-  return (
-    <div className="min-h-screen bg-gray-100 p-8">
-      <div className="max-w-4xl mx-auto">
+  const completed = tasks.filter((task) => task.completed).length;
+  const pending = tasks.length - completed;
 
-        <div className="flex justify-between items-center mb-8">
-          <h1 className="text-3xl font-bold">
-            Task Manager Dashboard
-          </h1>
+  const filteredTasks = tasks.filter((task) => {
+    const matchesSearch =
+      task.title.toLowerCase().includes(search.toLowerCase()) ||
+      (task.description || "").toLowerCase().includes(search.toLowerCase());
+
+    const matchesFilter =
+      filter === "all" ||
+      (filter === "completed" && task.completed) ||
+      (filter === "pending" && !task.completed);
+
+    return matchesSearch && matchesFilter;
+  });
+
+  return (
+    <div className="min-h-screen bg-[#0b1025] text-white md:flex">
+      <aside className="flex w-full flex-col border-b border-white/10 bg-[#111832] p-5 md:min-h-screen md:w-64 md:border-b-0 md:border-r">
+        <h1 className="mb-8 text-3xl font-extrabold">
+          <span className="text-violet-400">✓</span> TaskFlow
+        </h1>
+
+        <div className="rounded-xl bg-violet-600 px-4 py-3 font-semibold shadow-lg shadow-violet-900/30">
+          <span className="mr-3">⌂</span> Dashboard
+        </div>
+
+        <div className="mt-auto hidden pt-8 md:block">
+          <button
+            onClick={logout}
+            className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-left text-gray-300 transition hover:bg-red-500/20 hover:text-red-300"
+          >
+            ↪ Logout
+          </button>
+        </div>
+      </aside>
+
+      <main className="mx-auto w-full max-w-7xl p-5 sm:p-8">
+        <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <p className="mb-2 text-sm font-medium text-violet-300">
+              YOUR WORKSPACE
+            </p>
+            <h2 className="text-3xl font-bold sm:text-4xl">Welcome back! 👋</h2>
+            <p className="mt-2 text-gray-400">
+              Organize your tasks and achieve your goals.
+            </p>
+          </div>
 
           <button
             onClick={logout}
-            className="bg-red-500 text-white px-4 py-2 rounded"
+            className="rounded-xl border border-white/10 bg-white/5 px-5 py-3 text-gray-300 transition hover:bg-red-500/20"
           >
-            Logout
+            Logout ↗
           </button>
-        </div>
+        </header>
 
-        <form
-          onSubmit={addTask}
-          className="bg-white p-6 rounded-xl shadow mb-8"
-        >
-          <h2 className="text-xl font-bold mb-4">
-            Add New Task
-          </h2>
+        <section className="mb-8 grid gap-4 sm:grid-cols-3">
+          <div className="rounded-2xl border border-blue-400/20 bg-gradient-to-br from-blue-600/20 to-[#171d3b] p-6">
+            <p className="text-sm text-blue-200">Total Tasks</p>
+            <p className="mt-3 text-4xl font-bold">{tasks.length}</p>
+            <p className="mt-2 text-sm text-gray-400">All your tasks</p>
+          </div>
 
-          <input
-            type="text"
-            placeholder="Task Title"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            className="w-full border p-3 rounded mb-4"
-            required
-          />
+          <div className="rounded-2xl border border-amber-400/20 bg-gradient-to-br from-amber-600/20 to-[#171d3b] p-6">
+            <p className="text-sm text-amber-200">Pending Tasks</p>
+            <p className="mt-3 text-4xl font-bold">{pending}</p>
+            <p className="mt-2 text-sm text-gray-400">Still in progress</p>
+          </div>
 
-          <textarea
-            placeholder="Task Description"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            className="w-full border p-3 rounded mb-4"
-          />
+          <div className="rounded-2xl border border-emerald-400/20 bg-gradient-to-br from-emerald-600/20 to-[#171d3b] p-6">
+            <p className="text-sm text-emerald-200">Completed Tasks</p>
+            <p className="mt-3 text-4xl font-bold">{completed}</p>
+            <p className="mt-2 text-sm text-gray-400">Great work!</p>
+          </div>
+        </section>
 
-          <button
-            type="submit"
-            className="bg-blue-600 text-white px-6 py-3 rounded"
+        <section className="mb-8 rounded-2xl border border-violet-400/20 bg-[#171d3b] p-5 sm:p-7">
+          <div className="mb-5">
+            <h3 className="text-xl font-bold">＋ Create New Task</h3>
+            <p className="mt-1 text-sm text-gray-400">
+              Add something you want to accomplish.
+            </p>
+          </div>
+
+          <form
+            onSubmit={addTask}
+            className="grid gap-3 lg:grid-cols-[1fr_1.4fr_auto]"
           >
-            Add Task
-          </button>
-        </form>
+            <input
+              type="text"
+              placeholder="Task title..."
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              required
+              className="min-w-0 rounded-xl border border-white/10 bg-[#222a4b] px-4 py-4 text-white outline-none placeholder:text-gray-400 focus:border-violet-400"
+            />
 
-        <h2 className="text-2xl font-bold mb-4">
-          My Tasks
-        </h2>
+            <input
+              type="text"
+              placeholder="Task description..."
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              className="min-w-0 rounded-xl border border-white/10 bg-[#222a4b] px-4 py-4 text-white outline-none placeholder:text-gray-400 focus:border-violet-400"
+            />
 
-        {tasks.map((task) => (
-          <div
-            key={task._id}
-            className="bg-white p-4 rounded-lg shadow mb-3"
-          >
-            <h3
-              className={`font-bold text-lg ${
-                task.completed
-                  ? "line-through text-gray-400"
-                  : ""
-              }`}
+            <button
+              type="submit"
+              className="rounded-xl bg-violet-600 px-7 py-4 font-bold transition hover:bg-violet-500"
             >
-              {task.title}
-            </h3>
+              ＋ Add Task
+            </button>
+          </form>
+        </section>
 
-            <p className="text-gray-600">
-              {task.description}
-            </p>
-
-            <p className="mt-2">
-              Status: {task.completed ? "Completed" : "Pending"}
-            </p>
-
-            <div className="flex gap-3 mt-3">
-              <button
-                onClick={() => toggleTask(task)}
-                className="bg-green-600 text-white px-4 py-2 rounded"
-              >
-                {task.completed ? "Undo" : "Complete"}
-              </button>
-
-              <button
-                onClick={() => deleteTask(task._id)}
-                className="bg-red-500 text-white px-4 py-2 rounded"
-              >
-                Delete
-              </button>
+        <section>
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="text-2xl font-bold">My Tasks</h3>
+              <p className="mt-1 text-sm text-gray-400">
+                Manage your daily work.
+              </p>
             </div>
           </div>
-        ))}
 
-      </div>
+          <div className="mb-5 flex flex-col gap-3 sm:flex-row">
+            <input
+              type="search"
+              placeholder="⌕  Search tasks..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="min-w-0 flex-1 rounded-xl border border-white/10 bg-[#171d3b] px-4 py-3 outline-none placeholder:text-gray-400 focus:border-violet-400"
+            />
+
+            <select
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+              className="rounded-xl border border-white/10 bg-[#171d3b] px-5 py-3 text-white outline-none focus:border-violet-400"
+            >
+              <option value="all">All Tasks</option>
+              <option value="pending">Pending</option>
+              <option value="completed">Completed</option>
+            </select>
+          </div>
+
+          {loading ? (
+            <p className="py-10 text-center text-gray-400">Loading tasks...</p>
+          ) : filteredTasks.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-white/15 bg-[#171d3b] p-10 text-center">
+              <p className="text-3xl">📝</p>
+              <h4 className="mt-3 text-lg font-semibold">No tasks found</h4>
+              <p className="mt-1 text-sm text-gray-400">
+                Add a task or change your search and filter.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {filteredTasks.map((task) => (
+                <div
+                  key={task._id}
+                  className={`flex flex-col gap-4 rounded-2xl border p-5 transition sm:flex-row sm:items-center sm:justify-between ${
+                    task.completed
+                      ? "border-emerald-500/50 bg-emerald-500/5"
+                      : "border-white/10 bg-[#171d3b] hover:border-violet-400/40"
+                  }`}
+                >
+                  <div className="min-w-0 flex-1">
+                    <h4
+                      className={`break-words text-lg font-bold ${
+                        task.completed
+                          ? "text-gray-400 line-through"
+                          : "text-white"
+                      }`}
+                    >
+                      {task.title}
+                    </h4>
+
+                    {task.description && (
+                      <p className="mt-1 break-words text-sm text-gray-400">
+                        {task.description}
+                      </p>
+                    )}
+
+                    <span
+                      className={`mt-3 inline-block rounded-full px-3 py-1 text-xs font-semibold ${
+                        task.completed
+                          ? "bg-emerald-500/15 text-emerald-300"
+                          : "bg-amber-500/15 text-amber-300"
+                      }`}
+                    >
+                      {task.completed ? "Completed" : "Pending"}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      onClick={() => toggleTask(task)}
+                      className="rounded-lg border border-violet-400/40 px-4 py-2 text-sm font-semibold text-violet-300 transition hover:bg-violet-500/20"
+                    >
+                      {task.completed ? "↶ Undo" : "✓ Complete"}
+                    </button>
+
+                    <button
+                      onClick={() => deleteTask(task._id)}
+                      className="rounded-lg border border-red-400/30 px-4 py-2 text-sm font-semibold text-red-300 transition hover:bg-red-500/20"
+                    >
+                      ✕ Delete
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      </main>
     </div>
   );
 };
