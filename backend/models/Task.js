@@ -1,3 +1,4 @@
+
 import mongoose from "mongoose";
 
 const taskSchema = new mongoose.Schema(
@@ -15,7 +16,10 @@ const taskSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
-
+    dueDate: {
+      type: Date,
+      default: null,
+    },
     user: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",

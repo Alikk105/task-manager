@@ -5,6 +5,8 @@ const Dashboard = () => {
   const [tasks, setTasks] = useState([]);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  const [dueDate, setDueDate] = useState("");
+  const [editDueDate, setEditDueDate] = useState("");
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
   const [loading, setLoading] = useState(true);
@@ -35,6 +37,33 @@ const Dashboard = () => {
     fetchTasks();
   }, []);
 
+  // Tarixi input üçün YYYY-MM-DD formatına çevirir
+  const formatDateForInput = (date) => {
+    if (!date) return "";
+
+    const dateObject = new Date(date);
+
+    if (Number.isNaN(dateObject.getTime())) return "";
+
+    const localDate = new Date(
+      dateObject.getTime() -
+        dateObject.getTimezoneOffset() * 60000
+    );
+
+    return localDate.toISOString().slice(0, 10);
+  };
+
+  // Tarixi ekranda göstərmək üçün formatlayır
+  const formatDateForDisplay = (date) => {
+    if (!date) return "";
+
+    const dateObject = new Date(date);
+
+    if (Number.isNaN(dateObject.getTime())) return "";
+
+    return dateObject.toLocaleDateString();
+  };
+
   const addTask = async (e) => {
     e.preventDefault();
 
@@ -43,13 +72,19 @@ const Dashboard = () => {
     try {
       await api.post(
         "/tasks",
-        { title: title.trim(), description: description.trim() },
-        config,
+        {
+          title: title.trim(),
+          description: description.trim(),
+          dueDate: dueDate || null,
+        },
+        config
       );
 
       setTitle("");
       setDescription("");
-      fetchTasks();
+      setDueDate("");
+
+      await fetchTasks();
     } catch (error) {
       console.error(error);
       alert("Task əlavə edilə bilmədi.");
@@ -61,9 +96,10 @@ const Dashboard = () => {
       await api.put(
         `/tasks/${task._id}`,
         { completed: !task.completed },
-        config,
+        config
       );
-      fetchTasks();
+
+      await fetchTasks();
     } catch (error) {
       console.error(error);
       alert("Task yenilənə bilmədi.");
@@ -74,6 +110,7 @@ const Dashboard = () => {
     setEditingTask(task._id);
     setEditTitle(task.title);
     setEditDescription(task.description || "");
+    setEditDueDate(formatDateForInput(task.dueDate));
   };
 
   const saveEdit = async (id) => {
@@ -88,18 +125,28 @@ const Dashboard = () => {
         {
           title: editTitle.trim(),
           description: editDescription.trim(),
+          dueDate: editDueDate || null,
         },
-        config,
+        config
       );
 
       setEditingTask(null);
       setEditTitle("");
       setEditDescription("");
-      fetchTasks();
+      setEditDueDate("");
+
+      await fetchTasks();
     } catch (error) {
       console.error(error);
       alert("Task redaktə edilə bilmədi.");
     }
+  };
+
+  const cancelEditing = () => {
+    setEditingTask(null);
+    setEditTitle("");
+    setEditDescription("");
+    setEditDueDate("");
   };
 
   const deleteTask = async (id) => {
@@ -107,7 +154,7 @@ const Dashboard = () => {
 
     try {
       await api.delete(`/tasks/${id}`, config);
-      fetchTasks();
+      await fetchTasks();
     } catch (error) {
       console.error(error);
       alert("Task silinə bilmədi.");
@@ -122,10 +169,16 @@ const Dashboard = () => {
   const completed = tasks.filter((task) => task.completed).length;
   const pending = tasks.length - completed;
 
+  const progress = tasks.length
+    ? Math.round((completed / tasks.length) * 100)
+    : 0;
+
   const filteredTasks = tasks.filter((task) => {
     const matchesSearch =
       task.title.toLowerCase().includes(search.toLowerCase()) ||
-      (task.description || "").toLowerCase().includes(search.toLowerCase());
+      (task.description || "")
+        .toLowerCase()
+        .includes(search.toLowerCase());
 
     const matchesFilter =
       filter === "all" ||
@@ -135,128 +188,392 @@ const Dashboard = () => {
     return matchesSearch && matchesFilter;
   });
 
-  return (
-    <div className="min-h-screen bg-[#0b1025] text-white md:flex">
-      <aside className="flex w-full flex-col border-b border-white/10 bg-[#111832] p-5 md:min-h-screen md:w-64 md:border-b-0 md:border-r">
-        <h1 className="mb-8 text-3xl font-extrabold">
-          <span className="text-violet-400">✓</span> TaskFlow
-        </h1>
+  const inputClass =
+    "w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-violet-500 focus:bg-white focus:ring-4 focus:ring-violet-100";
 
-        <div className="rounded-xl bg-violet-600 px-4 py-3 font-semibold shadow-lg shadow-violet-900/30">
-          <span className="mr-3">⌂</span> Dashboard
+  const actionClass =
+    "inline-flex items-center justify-center rounded-xl px-4 py-2.5 text-sm font-semibold transition duration-200 hover:-translate-y-0.5 active:translate-y-0";
+
+  return (
+    <div className="min-h-screen bg-[#f5f6fb] text-slate-800 md:flex">
+
+      {/* SIDEBAR */}
+      <aside className="relative z-20 flex w-full shrink-0 flex-col border-b border-slate-200 bg-white px-5 py-6 md:min-h-screen md:w-[300px] md:border-b-0 md:border-r md:px-7 md:py-8">
+
+        {/* Logo */}
+        <div className="mb-10 flex items-center gap-3">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-600 to-indigo-600 text-2xl font-black text-white shadow-lg shadow-violet-200">
+            ✓
+          </div>
+
+          <div>
+            <h1 className="text-2xl font-black tracking-tight text-slate-900">
+              TaskFlow
+            </h1>
+            <p className="text-[10px] font-bold tracking-[0.2em] text-slate-400">
+              PRODUCTIVITY SPACE
+            </p>
+          </div>
         </div>
 
-        <div className="mt-auto hidden pt-8 md:block">
+        {/* Navigation */}
+        <p className="mb-3 px-3 text-[10px] font-extrabold tracking-[0.2em] text-slate-400">
+          WORKSPACE
+        </p>
+
+        <div className="flex items-center gap-3 rounded-2xl bg-gradient-to-r from-violet-600 to-indigo-600 px-4 py-4 font-bold text-white shadow-lg shadow-violet-200">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/15 text-lg">
+            ◫
+          </span>
+          Dashboard
+        </div>
+
+        {/* Activity */}
+        <div className="mt-9">
+          <p className="mb-4 px-3 text-[10px] font-extrabold tracking-[0.2em] text-slate-400">
+            YOUR ACTIVITY
+          </p>
+
+          <div className="space-y-3">
+            <div className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50 p-4">
+              <div className="flex items-center gap-3">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-100 text-violet-600">
+                  ☷
+                </span>
+                <span className="text-sm font-semibold text-slate-600">
+                  Total tasks
+                </span>
+              </div>
+
+              <span className="text-lg font-extrabold text-slate-900">
+                {tasks.length}
+              </span>
+            </div>
+
+            <div className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50 p-4">
+              <div className="flex items-center gap-3">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-100 text-amber-600">
+                  ◷
+                </span>
+                <span className="text-sm font-semibold text-slate-600">
+                  Pending
+                </span>
+              </div>
+
+              <span className="text-lg font-extrabold text-slate-900">
+                {pending}
+              </span>
+            </div>
+
+            <div className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50 p-4">
+              <div className="flex items-center gap-3">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-100 text-emerald-600">
+                  ✓
+                </span>
+                <span className="text-sm font-semibold text-slate-600">
+                  Completed
+                </span>
+              </div>
+
+              <span className="text-lg font-extrabold text-slate-900">
+                {completed}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Progress */}
+        <div className="mt-8 rounded-2xl border border-violet-100 bg-violet-50 p-5">
+          <div className="mb-3 flex items-center justify-between">
+            <p className="text-sm font-bold text-violet-900">
+              Your progress
+            </p>
+
+            <span className="text-sm font-extrabold text-violet-700">
+              {progress}%
+            </span>
+          </div>
+
+          <div className="h-2.5 overflow-hidden rounded-full bg-violet-200">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-violet-600 to-indigo-500 transition-all duration-500"
+              style={{ width: `${progress}%` }}
+            />
+          </div>
+
+          <p className="mt-3 text-xs leading-5 text-violet-700">
+            {completed} of {tasks.length} tasks completed. Keep going!
+          </p>
+        </div>
+
+        {/* Motivation */}
+        <div className="mt-6 rounded-2xl bg-gradient-to-br from-[#5425c9] to-[#8b5cf6] p-5 text-white shadow-lg shadow-violet-200">
+          <span className="text-2xl">✦</span>
+          <h3 className="mt-3 font-bold">Stay focused!</h3>
+          <p className="mt-2 text-xs leading-5 text-violet-100">
+            Every small step brings you closer to your goals.
+          </p>
+        </div>
+
+        {/* Logout */}
+        <div className="mt-8 hidden border-t border-slate-100 pt-6 md:mt-auto md:block">
           <button
             onClick={logout}
-            className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-left text-gray-300 transition hover:bg-red-500/20 hover:text-red-300"
+            className="flex w-full items-center gap-3 rounded-xl px-4 py-3 font-semibold text-slate-500 transition hover:bg-red-50 hover:text-red-600"
           >
-            ↪ Logout
+            <span className="text-lg">↪</span>
+            Logout
           </button>
         </div>
       </aside>
 
-      <main className="mx-auto w-full max-w-7xl p-5 sm:p-8">
+      {/* MAIN CONTENT */}
+      <main className="mx-auto w-full max-w-[1500px] p-5 sm:p-8 lg:p-10">
+
+        {/* Header */}
         <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="mb-2 text-sm font-medium text-violet-300">
-              YOUR WORKSPACE
+            <p className="mb-2 text-xs font-bold tracking-[0.2em] text-violet-600">
+              OVERVIEW / DASHBOARD
             </p>
-            <h2 className="text-3xl font-bold sm:text-4xl">Welcome back! 👋</h2>
-            <p className="mt-2 text-gray-400">
-              Organize your tasks and achieve your goals.
+
+            <h2 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+              Your workspace
+            </h2>
+
+            <p className="mt-1 text-sm text-slate-500">
+              Everything you need to stay organized.
             </p>
           </div>
 
           <button
             onClick={logout}
-            className="rounded-xl border border-white/10 bg-white/5 px-5 py-3 text-gray-300 transition hover:bg-red-500/20"
+            className="rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-bold text-slate-600 shadow-sm transition hover:border-red-200 hover:bg-red-50 hover:text-red-600"
           >
-            Logout ↗
+            ↪ Logout
           </button>
         </header>
 
-        <section className="mb-8 grid gap-4 sm:grid-cols-3">
-          <div className="rounded-2xl border border-blue-400/20 bg-gradient-to-br from-blue-600/20 to-[#171d3b] p-6">
-            <p className="text-sm text-blue-200">Total Tasks</p>
-            <p className="mt-3 text-4xl font-bold">{tasks.length}</p>
-            <p className="mt-2 text-sm text-gray-400">All your tasks</p>
-          </div>
+        {/* Hero */}
+        <section className="relative mb-8 overflow-hidden rounded-[28px] bg-gradient-to-r from-[#5425c9] via-[#7040e5] to-[#8b5cf6] p-7 text-white shadow-xl shadow-violet-200 sm:p-10">
+          <div className="pointer-events-none absolute -right-10 -top-24 h-64 w-64 rounded-full border-[35px] border-white/10" />
+          <div className="pointer-events-none absolute -bottom-28 right-48 h-64 w-64 rounded-full bg-white/10 blur-2xl" />
 
-          <div className="rounded-2xl border border-amber-400/20 bg-gradient-to-br from-amber-600/20 to-[#171d3b] p-6">
-            <p className="text-sm text-amber-200">Pending Tasks</p>
-            <p className="mt-3 text-4xl font-bold">{pending}</p>
-            <p className="mt-2 text-sm text-gray-400">Still in progress</p>
-          </div>
+          <div className="relative z-10 max-w-2xl">
+            <span className="inline-flex rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-bold tracking-wider text-violet-100">
+              ✦ YOUR PRODUCTIVITY HUB
+            </span>
 
-          <div className="rounded-2xl border border-emerald-400/20 bg-gradient-to-br from-emerald-600/20 to-[#171d3b] p-6">
-            <p className="text-sm text-emerald-200">Completed Tasks</p>
-            <p className="mt-3 text-4xl font-bold">{completed}</p>
-            <p className="mt-2 text-sm text-gray-400">Great work!</p>
-          </div>
-        </section>
+            <h2 className="mt-5 text-3xl font-black tracking-tight sm:text-4xl">
+              Welcome back! 👋
+            </h2>
 
-        <section className="mb-8 rounded-2xl border border-violet-400/20 bg-[#171d3b] p-5 sm:p-7">
-          <div className="mb-5">
-            <h3 className="text-xl font-bold">＋ Create New Task</h3>
-            <p className="mt-1 text-sm text-gray-400">
-              Add something you want to accomplish.
+            <p className="mt-3 max-w-lg text-sm leading-6 text-violet-100 sm:text-base">
+              Plan your day, manage your tasks and make every moment count.
             </p>
-          </div>
 
-          <form
-            onSubmit={addTask}
-            className="grid gap-3 lg:grid-cols-[1fr_1.4fr_auto]"
-          >
-            <input
-              type="text"
-              placeholder="Task title..."
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              required
-              className="min-w-0 rounded-xl border border-white/10 bg-[#222a4b] px-4 py-4 text-white outline-none placeholder:text-gray-400 focus:border-violet-400"
-            />
-
-            <input
-              type="text"
-              placeholder="Task description..."
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              className="min-w-0 rounded-xl border border-white/10 bg-[#222a4b] px-4 py-4 text-white outline-none placeholder:text-gray-400 focus:border-violet-400"
-            />
-
-            <button
-              type="submit"
-              className="rounded-xl bg-violet-600 px-7 py-4 font-bold transition hover:bg-violet-500"
+            <a
+              href="#create-task"
+              className="mt-6 inline-flex rounded-xl bg-white px-5 py-3 text-sm font-bold text-violet-700 shadow-lg transition hover:-translate-y-1 hover:bg-violet-50"
             >
-              ＋ Add Task
-            </button>
-          </form>
+              + Create a task
+            </a>
+          </div>
         </section>
 
-        <section>
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        {/* Statistics */}
+        <section className="mb-9 grid gap-5 sm:grid-cols-3">
+
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg">
+            <div className="flex items-center justify-between">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-violet-100 text-2xl text-violet-600">
+                ☷
+              </div>
+              <span className="text-xs font-bold text-slate-400">
+                ALL TASKS
+              </span>
+            </div>
+
+            <p className="mt-5 text-4xl font-black text-slate-900">
+              {tasks.length}
+            </p>
+
+            <p className="mt-1 text-sm font-medium text-slate-500">
+              Total tasks
+            </p>
+
+            <div className="mt-5 h-1.5 overflow-hidden rounded-full bg-violet-100">
+              <div className="h-full w-full rounded-full bg-violet-500" />
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg">
+            <div className="flex items-center justify-between">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-100 text-2xl text-amber-600">
+                ◷
+              </div>
+              <span className="text-xs font-bold text-slate-400">
+                IN PROGRESS
+              </span>
+            </div>
+
+            <p className="mt-5 text-4xl font-black text-slate-900">
+              {pending}
+            </p>
+
+            <p className="mt-1 text-sm font-medium text-slate-500">
+              Pending tasks
+            </p>
+
+            <div className="mt-5 h-1.5 overflow-hidden rounded-full bg-amber-100">
+              <div
+                className="h-full rounded-full bg-amber-400 transition-all duration-500"
+                style={{
+                  width: tasks.length
+                    ? `${(pending / tasks.length) * 100}%`
+                    : "0%",
+                }}
+              />
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg">
+            <div className="flex items-center justify-between">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-100 text-2xl text-emerald-600">
+                ✓
+              </div>
+              <span className="text-xs font-bold text-slate-400">
+                FINISHED
+              </span>
+            </div>
+
+            <p className="mt-5 text-4xl font-black text-slate-900">
+              {completed}
+            </p>
+
+            <p className="mt-1 text-sm font-medium text-slate-500">
+              Completed tasks
+            </p>
+
+            <div className="mt-5 h-1.5 overflow-hidden rounded-full bg-emerald-100">
+              <div
+                className="h-full rounded-full bg-emerald-500 transition-all duration-500"
+                style={{
+                  width: tasks.length
+                    ? `${(completed / tasks.length) * 100}%`
+                    : "0%",
+                }}
+              />
+            </div>
+          </div>
+        </section>
+
+        {/* Create Task */}
+        <section
+          id="create-task"
+          className="mb-9 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8"
+        >
+          <div className="mb-6 flex items-start gap-4">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-violet-100 text-2xl text-violet-600">
+              +
+            </div>
+
             <div>
-              <h3 className="text-2xl font-bold">My Tasks</h3>
-              <p className="mt-1 text-sm text-gray-400">
-                Manage your daily work.
+              <p className="text-xs font-bold tracking-[0.18em] text-violet-600">
+                GET THINGS DONE
+              </p>
+
+              <h3 className="mt-1 text-xl font-extrabold text-slate-900">
+                Create a new task
+              </h3>
+
+              <p className="mt-1 text-sm text-slate-500">
+                What would you like to accomplish today?
               </p>
             </div>
           </div>
 
-          <div className="mb-5 flex flex-col gap-3 sm:flex-row">
+          <form
+            onSubmit={addTask}
+            className="grid gap-4 lg:grid-cols-[1fr_1.5fr_1fr_auto]"
+          >
             <input
-              type="search"
-              placeholder="⌕  Search tasks..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="min-w-0 flex-1 rounded-xl border border-white/10 bg-[#171d3b] px-4 py-3 outline-none placeholder:text-gray-400 focus:border-violet-400"
+              type="text"
+              placeholder="Give your task a title..."
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              required
+              className={inputClass}
             />
+
+            <input
+              type="text"
+              placeholder="Add a description (optional)..."
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              className={inputClass}
+            />
+
+            {/* New task due date */}
+            <input
+              type="date"
+              value={dueDate}
+              onChange={(e) => setDueDate(e.target.value)}
+              className={inputClass}
+              aria-label="Task due date"
+            />
+
+            <button
+              type="submit"
+              className="rounded-xl bg-violet-600 px-7 py-3.5 font-bold text-white shadow-lg shadow-violet-200 transition hover:-translate-y-0.5 hover:bg-violet-700 hover:shadow-xl"
+            >
+              + Add Task
+            </button>
+          </form>
+        </section>
+
+        {/* Task List */}
+        <section>
+          <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="mb-1 text-xs font-bold tracking-[0.18em] text-violet-600">
+                YOUR DAILY PLAN
+              </p>
+
+              <h3 className="text-2xl font-extrabold text-slate-900">
+                My Tasks
+              </h3>
+
+              <p className="mt-1 text-sm text-slate-500">
+                Keep track of everything that matters.
+              </p>
+            </div>
+
+            <span className="rounded-full bg-violet-100 px-4 py-2 text-xs font-bold text-violet-700">
+              {filteredTasks.length} tasks
+            </span>
+          </div>
+
+          {/* Search and Filter */}
+          <div className="mb-5 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:flex-row">
+            <div className="relative flex-1">
+              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-lg text-slate-400">
+                ⌕
+              </span>
+
+              <input
+                type="search"
+                placeholder="Search your tasks..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="w-full rounded-xl bg-slate-50 py-3.5 pl-11 pr-4 text-sm outline-none transition focus:bg-white focus:ring-2 focus:ring-violet-100"
+              />
+            </div>
 
             <select
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
-              className="rounded-xl border border-white/10 bg-[#171d3b] px-5 py-3 text-white outline-none focus:border-violet-400"
+              className="rounded-xl border border-slate-200 bg-white px-5 py-3.5 text-sm font-semibold text-slate-700 outline-none focus:border-violet-500"
             >
               <option value="all">All Tasks</option>
               <option value="pending">Pending</option>
@@ -264,13 +581,25 @@ const Dashboard = () => {
             </select>
           </div>
 
+          {/* Tasks */}
           {loading ? (
-            <p className="py-10 text-center text-gray-400">Loading tasks...</p>
+            <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center">
+              <div className="mx-auto mb-3 h-8 w-8 animate-spin rounded-full border-2 border-violet-100 border-t-violet-600" />
+              <p className="text-sm text-slate-500">
+                Loading tasks...
+              </p>
+            </div>
           ) : filteredTasks.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-white/15 bg-[#171d3b] p-10 text-center">
-              <p className="text-3xl">📝</p>
-              <h4 className="mt-3 text-lg font-semibold">No tasks found</h4>
-              <p className="mt-1 text-sm text-gray-400">
+            <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center shadow-sm">
+              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-violet-50 text-3xl">
+                📝
+              </div>
+
+              <h4 className="mt-4 text-lg font-bold text-slate-800">
+                No tasks found
+              </h4>
+
+              <p className="mt-2 text-sm text-slate-500">
                 Add a task or change your search and filter.
               </p>
             </div>
@@ -279,102 +608,159 @@ const Dashboard = () => {
               {filteredTasks.map((task) => (
                 <div
                   key={task._id}
-                  className={`flex flex-col gap-4 rounded-2xl border p-5 transition sm:flex-row sm:items-center sm:justify-between ${
+                  className={`group rounded-2xl border bg-white p-5 shadow-sm transition duration-300 hover:-translate-y-0.5 hover:shadow-md ${
                     task.completed
-                      ? "border-emerald-500/50 bg-emerald-500/5"
-                      : "border-white/10 bg-[#171d3b] hover:border-violet-400/40"
+                      ? "border-emerald-200"
+                      : "border-slate-200 hover:border-violet-200"
                   }`}
                 >
-                  <div className="min-w-0 flex-1">
-                    {editingTask === task._id ? (
-                      <div className="space-y-3">
-                        <input
-                          value={editTitle}
-                          onChange={(e) => setEditTitle(e.target.value)}
-                          className="w-full rounded-lg border border-violet-400 bg-[#222a4b] p-3 text-white outline-none"
-                          placeholder="Task title"
-                        />
+                  {editingTask === task._id ? (
+                    <div className="space-y-3">
+                      <input
+                        value={editTitle}
+                        onChange={(e) => setEditTitle(e.target.value)}
+                        className={inputClass}
+                        placeholder="Task title"
+                      />
 
-                        <textarea
-                          value={editDescription}
-                          onChange={(e) => setEditDescription(e.target.value)}
-                          className="w-full rounded-lg border border-violet-400 bg-[#222a4b] p-3 text-white outline-none"
-                          placeholder="Task description"
-                        />
+                      <textarea
+                        value={editDescription}
+                        onChange={(e) =>
+                          setEditDescription(e.target.value)
+                        }
+                        className={`${inputClass} min-h-24 resize-y`}
+                        placeholder="Task description"
+                      />
 
-                        <div className="flex gap-2">
-                          <button
-                            onClick={() => saveEdit(task._id)}
-                            className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold"
+                      {/* Edit due date */}
+                      <input
+                        type="date"
+                        value={editDueDate}
+                        onChange={(e) =>
+                          setEditDueDate(e.target.value)
+                        }
+                        className={inputClass}
+                        aria-label="Edit task due date"
+                      />
+
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() => saveEdit(task._id)}
+                          className={`${actionClass} bg-emerald-600 text-white hover:bg-emerald-700`}
+                        >
+                          ✓ Save
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={cancelEditing}
+                          className={`${actionClass} border border-slate-200 text-slate-600 hover:bg-slate-50`}
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="flex min-w-0 items-start gap-4">
+                        <div
+                          className={`mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-lg ${
+                            task.completed
+                              ? "bg-emerald-100 text-emerald-600"
+                              : "bg-violet-100 text-violet-600"
+                          }`}
+                        >
+                          {task.completed ? "✓" : "○"}
+                        </div>
+
+                        <div className="min-w-0">
+                          <h4
+                            className={`break-words text-base font-bold ${
+                              task.completed
+                                ? "text-slate-400 line-through"
+                                : "text-slate-900"
+                            }`}
                           >
-                            Save
-                          </button>
+                            {task.title}
+                          </h4>
 
-                          <button
-                            onClick={() => setEditingTask(null)}
-                            className="rounded-lg bg-gray-600 px-4 py-2 text-sm font-semibold"
+                          {task.description && (
+                            <p className="mt-1 break-words text-sm leading-6 text-slate-500">
+                              {task.description}
+                            </p>
+                          )}
+
+                          {/* Show due date */}
+                          {task.dueDate && (
+                            <p className="mt-2 flex items-center gap-1.5 text-sm font-medium text-violet-600">
+                              <span>📅</span>
+                              <span>
+                                Due: {formatDateForDisplay(task.dueDate)}
+                              </span>
+                            </p>
+                          )}
+
+                          <span
+                            className={`mt-3 inline-flex rounded-full px-3 py-1 text-xs font-bold ${
+                              task.completed
+                                ? "bg-emerald-100 text-emerald-700"
+                                : "bg-amber-100 text-amber-700"
+                            }`}
                           >
-                            Cancel
-                          </button>
+                            {task.completed
+                              ? "✓ Completed"
+                              : "• Pending"}
+                          </span>
                         </div>
                       </div>
-                    ) : (
-                      <>
-                        <h4
-                          className={`break-words text-lg font-bold ${
-                            task.completed
-                              ? "text-gray-400 line-through"
-                              : "text-white"
-                          }`}
+
+                      <div className="flex flex-wrap gap-2 sm:shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => startEditing(task)}
+                          className={`${actionClass} border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100`}
                         >
-                          {task.title}
-                        </h4>
+                          ✎ Edit
+                        </button>
 
-                        {task.description && (
-                          <p className="mt-1 break-words text-sm text-gray-400">
-                            {task.description}
-                          </p>
-                        )}
-
-                        <span
-                          className={`mt-3 inline-block rounded-full px-3 py-1 text-xs font-semibold ${
-                            task.completed
-                              ? "bg-emerald-500/15 text-emerald-300"
-                              : "bg-amber-500/15 text-amber-300"
-                          }`}
+                        <button
+                          type="button"
+                          onClick={() => toggleTask(task)}
+                          className={`${actionClass} border border-violet-200 bg-violet-50 text-violet-700 hover:bg-violet-100`}
                         >
-                          {task.completed ? "Completed" : "Pending"}
-                        </span>
-                      </>
-                    )}
-                  </div>
+                          {task.completed ? "↶ Undo" : "✓ Complete"}
+                        </button>
 
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      onClick={() => startEditing(task)}
-                      className="rounded-lg border border-blue-400/40 px-4 py-2 text-sm font-semibold text-blue-300 transition hover:bg-blue-500/20"
-                    >
-                      ✎ Edit
-                    </button>
-                    <button
-                      onClick={() => toggleTask(task)}
-                      className="rounded-lg border border-violet-400/40 px-4 py-2 text-sm font-semibold text-violet-300 transition hover:bg-violet-500/20"
-                    >
-                      {task.completed ? "↶ Undo" : "✓ Complete"}
-                    </button>
-
-                    <button
-                      onClick={() => deleteTask(task._id)}
-                      className="rounded-lg border border-red-400/30 px-4 py-2 text-sm font-semibold text-red-300 transition hover:bg-red-500/20"
-                    >
-                      ✕ Delete
-                    </button>
-                  </div>
+                        <button
+                          type="button"
+                          onClick={() => deleteTask(task._id)}
+                          className={`${actionClass} border border-red-200 bg-red-50 text-red-600 hover:bg-red-100`}
+                        >
+                          ✕ Delete
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
           )}
         </section>
+
+        {/* Footer */}
+        <footer className="mt-12 border-t border-slate-200 py-6 text-center text-xs text-slate-400">
+          TaskFlow · Stay organized. Keep moving forward.
+        </footer>
+
+        <div className="mt-4 border-t border-slate-200 pt-4 md:hidden">
+          <button
+            onClick={logout}
+            className="w-full rounded-xl bg-white px-4 py-3 text-left font-semibold text-red-600"
+          >
+            ↪ Logout
+          </button>
+        </div>
       </main>
     </div>
   );
