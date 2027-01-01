@@ -1,6 +1,4 @@
 import Task from "../models/Task.js";
-
-// Get all tasks
 export const getTasks = async (req, res) => {
   try {
     const tasks = await Task.find({ user: req.user._id });
@@ -9,11 +7,9 @@ export const getTasks = async (req, res) => {
     res.status(500).json({ message: error.message });
   }
 };
-
-// Create task
 export const createTask = async (req, res) => {
   try {
-    const { title, description } = req.body;
+    const { title, description, priority } = req.body;
 
     if (!title) {
       return res.status(400).json({
@@ -24,6 +20,7 @@ export const createTask = async (req, res) => {
     const task = await Task.create({
       title,
       description,
+      priority: priority || "Medium",
       user: req.user._id,
     });
 
@@ -32,8 +29,6 @@ export const createTask = async (req, res) => {
     res.status(500).json({ message: error.message });
   }
 };
-
-// Update task
 export const updateTask = async (req, res) => {
   try {
     const task = await Task.findOne({
@@ -50,6 +45,7 @@ export const updateTask = async (req, res) => {
     task.title = req.body.title ?? task.title;
     task.description = req.body.description ?? task.description;
     task.completed = req.body.completed ?? task.completed;
+    task.priority = req.body.priority ?? task.priority;
 
     const updatedTask = await task.save();
 
@@ -58,8 +54,6 @@ export const updateTask = async (req, res) => {
     res.status(500).json({ message: error.message });
   }
 };
-
-// Delete task
 export const deleteTask = async (req, res) => {
   try {
     const task = await Task.findOneAndDelete({
