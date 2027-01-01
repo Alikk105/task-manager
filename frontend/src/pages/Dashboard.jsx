@@ -195,9 +195,50 @@ const Dashboard = () => {
     window.location.href = "/login";
   };
 
+  const currentHour = new Date().getHours();
+
+  const greeting =
+    currentHour < 12
+      ? "Good morning"
+      : currentHour < 18
+        ? "Good afternoon"
+        : "Good evening";
+
+  const dailyMessages = [
+    "✨ New week, new goals!",
+    "💪 Keep moving forward!",
+    "🌟 You are making progress!",
+    "🚀 Keep chasing your goals!",
+    "🎯 Finish the week strong!",
+    "😊 Enjoy your productive day!",
+    "🌈 Prepare for a fresh start!",
+  ];
+
+  const dailyMessage = dailyMessages[new Date().getDay()];
+
   const completed = tasks.filter((task) => task.completed).length;
   const pending = tasks.length - completed;
+  const today = new Date();
 
+  const weekStart = new Date(today);
+  weekStart.setHours(0, 0, 0, 0);
+
+  const day = weekStart.getDay();
+  const difference = day === 0 ? 6 : day - 1;
+
+  weekStart.setDate(weekStart.getDate() - difference);
+
+  const weeklyTasks = tasks.filter(
+    (task) => new Date(task.createdAt) >= weekStart,
+  );
+
+  const weeklyCompleted = weeklyTasks.filter((task) => task.completed).length;
+
+  const weeklyPending = weeklyTasks.length - weeklyCompleted;
+
+  const weeklyProgress = weeklyTasks.length
+    ? Math.round((weeklyCompleted / weeklyTasks.length) * 100)
+    : 0;
   const progress = tasks.length
     ? Math.round((completed / tasks.length) * 100)
     : 0;
@@ -288,6 +329,21 @@ const Dashboard = () => {
             👤
           </span>
           Profile
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveView("weekly-summary")}
+          className={`mt-3 flex w-full items-center gap-3 rounded-2xl px-4 py-4 font-bold transition ${
+            activeView === "weekly-summary"
+              ? "bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-lg"
+              : "text-slate-600 hover:bg-violet-50 hover:text-violet-700"
+          }`}
+        >
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-100 text-lg">
+            👤
+          </span>
+          Weekly Summary
         </button>
 
         {/* Focus Timer Navigation */}
@@ -441,9 +497,73 @@ const Dashboard = () => {
               user={userInfo?.user || userInfo}
               onProfileUpdated={handleProfileUpdated}
             />
-            
+          </div>
+        ) : activeView === "weekly-summary" ? (
+          <div>
+            <header className="mb-8">
+              <p className="text-xs font-bold tracking-[0.2em] text-violet-600">
+                PRODUCTIVITY / WEEKLY REPORT
+              </p>
+              <h2 className="mt-2 text-3xl font-extrabold text-slate-900">
+                Weekly Summary 📊
+              </h2>
+              <p className="mt-2 text-sm text-slate-500">
+                Your productivity this week at a glance.
+              </p>
+            </header>
+
+            <section className="grid gap-5 sm:grid-cols-3">
+              <div className="rounded-2xl border bg-white p-6 shadow-sm">
+                <p className="text-sm font-semibold text-slate-500">
+                  Tasks Created
+                </p>
+                <p className="mt-3 text-4xl font-black text-violet-600">
+                  {weeklyTasks.length}
+                </p>
+              </div>
+
+              <div className="rounded-2xl border bg-white p-6 shadow-sm">
+                <p className="text-sm font-semibold text-slate-500">
+                  Completed
+                </p>
+                <p className="mt-3 text-4xl font-black text-emerald-600">
+                  {weeklyCompleted}
+                </p>
+              </div>
+
+              <div className="rounded-2xl border bg-white p-6 shadow-sm">
+                <p className="text-sm font-semibold text-slate-500">Pending</p>
+                <p className="mt-3 text-4xl font-black text-amber-500">
+                  {weeklyPending}
+                </p>
+              </div>
+            </section>
+
+            <section className="mt-6 rounded-2xl border bg-white p-6 shadow-sm">
+              <div className="flex items-center justify-between">
+                <h3 className="text-lg font-bold text-slate-800">
+                  Weekly Progress
+                </h3>
+                <span className="text-xl font-black text-violet-600">
+                  {weeklyProgress}%
+                </span>
+              </div>
+
+              <div className="mt-5 h-3 overflow-hidden rounded-full bg-violet-100">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-violet-600 to-indigo-500 transition-all"
+                  style={{ width: `${weeklyProgress}%` }}
+                />
+              </div>
+
+              <p className="mt-3 text-sm text-slate-500">
+                {weeklyCompleted} of {weeklyTasks.length} tasks completed this
+                week.
+              </p>
+            </section>
           </div>
         ) : (
+          
           <>
             {/* Header */}
             <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
@@ -477,16 +597,29 @@ const Dashboard = () => {
               <div className="pointer-events-none absolute -bottom-28 right-48 h-64 w-64 rounded-full bg-white/10 blur-2xl" />
 
               <div className="relative z-10 max-w-2xl">
+                <p className="mb-3 text-sm font-semibold tracking-wide text-violet-100">
+                  📅{" "}
+                  {new Date().toLocaleDateString("en-US", {
+                    weekday: "long",
+                    year: "numeric",
+                    month: "long",
+                    day: "numeric",
+                  })}
+                </p>
+
                 <span className="inline-flex rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-bold tracking-wider text-violet-100">
                   ✦ YOUR PRODUCTIVITY HUB
                 </span>
 
                 <h2 className="mt-5 text-3xl font-black tracking-tight sm:text-4xl">
-                  Welcome back! 👋
+                  {greeting}, {userInfo?.name || "there"}! 👋
                 </h2>
 
                 <p className="mt-3 max-w-lg text-sm leading-6 text-violet-100 sm:text-base">
                   Plan your day, manage your tasks and make every moment count.
+                </p>
+                <p className="mt-2 text-sm font-semibold text-violet-100">
+                  {dailyMessage}
                 </p>
 
                 <a
